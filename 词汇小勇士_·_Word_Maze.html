@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>词汇小勇士 · Word Maze</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, 'Segoe UI', 'Noto Sans KR', 'PingFang SC', sans-serif;
+            background: linear-gradient(180deg, #c8e6c9 0%, #a5d6a7 50%, #81c784 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .app {
+            max-width: 500px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+            overflow: hidden;
+        }
+        .topbar {
+            background: #fff8e1;
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            border-bottom: 2px solid #ffd54f;
+        }
+        .topbar .name { font-weight: 700; color: #e65100; }
+        .topbar .right { display: flex; gap: 14px; align-items: center; }
+        .topbar .mute-btn { 
+            font-size: 20px; background: none; border: none; cursor: pointer; 
+            padding: 2px 6px; border-radius: 8px; transition: 0.12s;
+        }
+        .topbar .mute-btn:active { background: #ffe0b2; }
+        .page { display: none; padding: 20px 20px 28px; }
+        .page.active { display: block; }
+        .btn {
+            border: none; border-radius: 16px; padding: 14px 24px;
+            font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.12s;
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn-primary { background: #ff6f00; color: white; box-shadow: 0 4px 0 #e65100; }
+        .btn-primary:active { box-shadow: 0 2px 0 #e65100; transform: translateY(2px); }
+        .btn-secondary { background: #e0e0e0; color: #424242; box-shadow: 0 4px 0 #bdbdbd; }
+        .btn-secondary:active { box-shadow: 0 2px 0 #bdbdbd; transform: translateY(2px); }
+        .home-header { text-align: center; margin-bottom: 18px; }
+        .home-header h1 { font-size: 26px; color: #1a237e; }
+        .home-header .sub { font-size: 14px; color: #78909c; margin-top: 4px; }
+        .gem-box {
+            background: #fff8e1; border: 2px solid #ffd54f; border-radius: 18px;
+            padding: 12px 18px; display: flex; align-items: center;
+            justify-content: space-between; margin-bottom: 18px;
+        }
+        .gem-box .label { font-size: 15px; color: #5d4037; }
+        .gem-box .val { font-size: 26px; font-weight: 800; color: #e65100; }
+        .gem-box .val::before { content: '💎 '; }
+        .unit-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+        .unit-card {
+            background: #f5f5f5; border-radius: 18px; padding: 16px 18px;
+            display: flex; align-items: center; justify-content: space-between;
+            cursor: pointer; border: 3px solid transparent; transition: all 0.2s;
+        }
+        .unit-card.locked { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.4); }
+        .unit-card.unlocked { border-color: #66bb6a; background: #e8f5e9; }
+        .unit-card.completed { border-color: #42a5f5; background: #e3f2fd; }
+        .unit-card .info h3 { font-size: 17px; color: #1a237e; }
+        .unit-card .info p { font-size: 13px; color: #78909c; margin-top: 2px; }
+        .unit-card .icon { font-size: 22px; }
+        .upload-area {
+            background: #f3e5f5; border: 2px dashed #ce93d8; border-radius: 18px;
+            padding: 16px; text-align: center; margin-bottom: 16px; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-area:hover { background: #e1bee7; }
+        .upload-area input { display: none; }
+        .upload-area .label { font-size: 14px; color: #6a1b9a; font-weight: 600; }
+        .upload-area .hint { font-size: 12px; color: #9c27b0; margin-top: 4px; }
+        .reward-box {
+            background: #fce4ec; border-radius: 16px; padding: 14px 16px;
+            font-size: 13px; color: #880e4f; line-height: 1.8;
+        }
+        .reward-box strong { font-size: 14px; }
+        .game-top {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+        }
+        .game-top .back { font-size: 24px; background: none; border: none; cursor: pointer; padding: 2px 6px; }
+        .game-top .badge {
+            background: #1a237e; color: white; border-radius: 20px;
+            padding: 4px 14px; font-size: 14px; font-weight: 600;
+        }
+        .game-top .gems { font-size: 18px; font-weight: 700; color: #e65100; }
+        .game-top .gems::before { content: '💎 '; }
+        .maze-track {
+            display: flex; flex-direction: column; align-items: center; margin-bottom: 16px; padding: 10px 0;
+        }
+        .maze-steps {
+            display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; justify-content: center;
+        }
+        .maze-step {
+            width: 28px; height: 28px; background: #e0e0e0; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; transition: all 0.3s; color: #999;
+        }
+        .maze-step.passed { background: #66bb6a; color: white; }
+        .maze-step.current { background: #ffca28; color: #333; box-shadow: 0 0 0 4px rgba(255,202,40,0.3); font-weight: 700; }
+        .maze-step.failed { background: #ef9a9a; color: white; }
+        .maze-step.flag { background: #42a5f5; color: white; font-size: 14px; }
+        .maze-label { font-size: 13px; color: #78909c; }
+        .question-card {
+            background: #e8eaf6; border: 3px solid #5c6bc0; border-radius: 24px;
+            padding: 24px 16px; text-align: center; margin-bottom: 14px;
+        }
+        .question-card .q-kor { font-size: 30px; font-weight: 700; color: #1a237e; }
+        .question-card .q-hint { font-size: 14px; color: #78909c; margin-top: 6px; }
+        .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .choice {
+            background: #f5f5f5; border: 3px solid #e0e0e0; border-radius: 18px;
+            padding: 16px 8px; font-size: 22px; font-weight: 700; cursor: pointer;
+            transition: all 0.12s; color: #1a237e; line-height: 1.3;
+        }
+        .choice:active { transform: scale(0.95); }
+        .choice.correct { background: #a5d6a7; border-color: #66bb6a; color: #1b5e20; }
+        .choice.wrong { background: #ef9a9a; border-color: #ef5350; color: #b71c1c; }
+        .choice:disabled { cursor: not-allowed; opacity: 0.7; }
+        .fb { text-align: center; font-size: 26px; min-height: 38px; margin-bottom: 8px; }
+        .action-row { display: flex; gap: 12px; justify-content: center; }
+        .action-row .btn { min-width: 120px; }
+        .result-page { text-align: center; }
+        .result-page h2 { font-size: 30px; color: #1a237e; margin-bottom: 8px; }
+        .result-gems { font-size: 48px; font-weight: 800; color: #e65100; margin: 8px 0; }
+        .result-gems::before { content: '💎 '; }
+        .result-detail { font-size: 15px; color: #546e7a; margin-bottom: 14px; }
+        .result-reward { background: #fce4ec; border-radius: 16px; padding: 14px; margin: 14px 0; font-size: 14px; line-height: 1.7; color: #880e4f; }
+        .result-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .hidden { display: none !important; }
+        @media (max-width: 400px) {
+            .question-card .q-kor { font-size: 24px; }
+            .choice { font-size: 18px; padding: 14px 6px; }
+            .maze-step { width: 24px; height: 24px; font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="topbar">
+        <span class="name">20240750034 何泳希</span>
+        <div class="right">
+            <button class="mute-btn" id="muteToggle">🔊</button>
+            <span class="title">🏁 词汇小勇士</span>
+        </div>
+    </div>
+
+    <!-- 首页 -->
+    <div class="page active" id="pageHome">
+        <div class="home-header">
+            <h1>🏁 Word Maze</h1>
+            <div class="sub">Choose the right path, reach the flag!</div>
+        </div>
+        <div class="gem-box">
+            <span class="label">Your Gems</span>
+            <span class="val" id="homeGems">100</span>
+        </div>
+
+        <!-- CSV上传区域 -->
+        <div class="upload-area" id="uploadArea">
+            <div class="label">📂 Upload your own word list (.csv)</div>
+            <div class="hint">Format: kor,cn,pinyin (e.g. 안녕,你好,nǐ hǎo)</div>
+            <input type="file" id="csvFile" accept=".csv">
+        </div>
+
+        <div class="unit-list" id="unitList"></div>
+        <div class="reward-box">
+            <strong>🎁 Rewards</strong><br>
+            🎁 150 gems → skip homework<br>
+            🍭 200 gems → snack reward<br>
+            🎧 300 gems → video call with Chinese friend!
+        </div>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div class="page" id="pageGame">
+        <div class="game-top">
+            <button class="back" id="btnBack">🏠</button>
+            <span class="badge" id="gameBadge">Unit 1</span>
+            <span class="gems" id="gameGems">0</span>
+        </div>
+        <div class="maze-track">
+            <div class="maze-steps" id="mazeSteps"></div>
+            <div class="maze-label">⬆️ reach the flag!</div>
+        </div>
+        <div class="question-card">
+            <div class="q-kor" id="qKor">한국어</div>
+            <div class="q-hint">👆 choose the correct Chinese word</div>
+        </div>
+        <div class="choices" id="choicesBox">
+            <button class="choice" data-idx="0">中文1</button>
+            <button class="choice" data-idx="1">中文2</button>
+            <button class="choice" data-idx="2">中文3</button>
+            <button class="choice" data-idx="3">中文4</button>
+        </div>
+        <div class="fb" id="fbLine"></div>
+        <div class="action-row">
+            <button class="btn btn-primary hidden" id="btnNext">➡️ Next</button>
+        </div>
+    </div>
+
+    <!-- 结算页 -->
+    <div class="page result-page" id="pageResult">
+        <h2>🎉 Maze Cleared!</h2>
+        <div class="result-gems" id="resultGems">0</div>
+        <div class="result-detail" id="resultDetail">+0 bonus</div>
+        <div class="result-reward" id="resultReward">Keep going!</div>
+        <div class="result-btns">
+            <button class="btn btn-primary" id="btnRetry">🔄 Retry</button>
+            <button class="btn btn-secondary" id="btnHome">🏠 Home</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ====================================================================
+    // 📦 音效系统 (Web Audio API 合成)
+    // ====================================================================
+    let audioCtx = null;
+    let bgmInterval = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        return audioCtx;
+    }
+
+    function playClick() {
+        if (isMuted) return;
+        try {
+            const ctx = getAudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.frequency.value = 800;
+            osc.type = 'sine';
+            gain.gain.setValueAtTime(0.25, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.08);
+        } catch(e) {}
+    }
+
+    function playCorrect() {
+        if (isMuted) return;
+        try {
+            const ctx = getAudioCtx();
+            [523, 659].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.2);
+                osc.start(ctx.currentTime + i * 0.15);
+                osc.stop(ctx.currentTime + i * 0.15 + 0.2);
+            });
+        } catch(e) {}
+    }
+
+    function playWrong() {
+        if (isMuted) return;
+        try {
+            const ctx = getAudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.2, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+            osc.start(ctx.currentTime);
+            osc.stop(ctx.currentTime + 0.25);
+        } catch(e) {}
+    }
+
+    function playSuccess() {
+        if (isMuted) return;
+        try {
+            const ctx = getAudioCtx();
+            [523, 659, 784, 1047].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.12 + 0.25);
+                osc.start(ctx.currentTime + i * 0.12);
+                osc.stop(ctx.currentTime + i * 0.12 + 0.25);
+            });
+        } catch(e) {}
+    }
+
+    function startBGM() {
+        if (isMuted) return;
+        stopBGM();
+        try {
+            const ctx = getAudioCtx();
+            const melody = [262, 294, 330, 349, 392, 349, 330, 294];
+            let idx = 0;
+            bgmInterval = setInterval(() => {
+                if (isMuted) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = melody[idx % melody.length];
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.3);
+                idx++;
+            }, 400);
+        } catch(e) {}
+    }
+
+    function stopBGM() {
+        if (bgmInterval) {
+            clearInterval(bgmInterval);
+            bgmInterval = null;
+        }
+    }
+
+    // 静音切换
+    document.getElementById('muteToggle').addEventListener('click', function() {
+        isMuted = !isMuted;
+        this.textContent = isMuted ? '🔇' : '🔊';
+        if (isMuted) {
+            stopBGM();
+        } else {
+            const gamePage = document.getElementById('pageGame');
+            if (gamePage.classList.contains('active')) {
+                startBGM();
+            }
+        }
+    });
+
+    // 全局按钮点击音效
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.btn') || e.target.closest('.choice') || 
+            e.target.closest('.back') || e.target.closest('.unit-card:not(.locked)') ||
+            e.target.closest('.upload-area')) {
+            playClick();
+        }
+    });
+
+    // ====================================================================
+    // 📦 词库
+    // ====================================================================
+    const DATA = {
+        unit1: {
+            name: '📌 Unit 1 · 问候',
+            words: [
+                { kor: '안녕하세요', cn: '你好', py: 'nǐ hǎo' },
+                { kor: '안녕히 가세요', cn: '再见', py: 'zàijiàn' },
+                { kor: '감사합니다', cn: '谢谢', py: 'xièxie' },
+                { kor: '천만에요', cn: '不客气', py: 'bú kèqi' },
+                { kor: '미안해요', cn: '对不起', py: 'duìbuqǐ' },
+                { kor: '괜찮아요', cn: '没关系', py: 'méi guānxi' },
+                { kor: '선생님', cn: '老师', py: 'lǎoshī' },
+                { kor: '여러분', cn: '大家', py: 'dàjiā' },
+                { kor: '내일 봐요', cn: '明天见', py: 'míngtiān jiàn' },
+                { kor: '안녕히 주무세요', cn: '晚安', py: "wǎn'ān" },
+                { kor: '처음 뵙겠습니다', cn: '认识你很高兴', py: 'rènshi nǐ hěn gāoxìng' },
+                { kor: '안녕하십니까', cn: '您好', py: 'nín hǎo' },
+                { kor: '잘 있어', cn: '拜拜', py: 'báibái' },
+                { kor: '네', cn: '是', py: 'shì' },
+                { kor: '아니요', cn: '不是', py: 'bú shì' },
+                { kor: '죄송합니다', cn: '抱歉', py: 'bàoqiàn' },
+                { kor: '괜찮습니다', cn: '没关系（正式）', py: 'méi guānxi' },
+                { kor: '또 뵙겠습니다', cn: '再见（留下的人说）', py: 'zàijiàn' }
+            ]
+        },
+        unit2: {
+            name: '🔢 Unit 2 · 数字',
+            words: [
+                { kor: '일', cn: '一', py: 'yī' },
+                { kor: '이', cn: '二', py: 'èr' },
+                { kor: '삼', cn: '三', py: 'sān' },
+                { kor: '사', cn: '四', py: 'sì' },
+                { kor: '오', cn: '五', py: 'wǔ' },
+                { kor: '육', cn: '六', py: 'liù' },
+                { kor: '칠', cn: '七', py: 'qī' },
+                { kor: '팔', cn: '八', py: 'bā' },
+                { kor: '구', cn: '九', py: 'jiǔ' },
+                { kor: '십', cn: '十', py: 'shí' },
+                { kor: '얼마', cn: '多少', py: 'duōshao' },
+                { kor: '몇', cn: '几', py: 'jǐ' },
+                { kor: '두 개', cn: '两个', py: 'liǎng gè' },
+                { kor: '스물', cn: '二十', py: 'èrshí' },
+                { kor: '서른', cn: '三十', py: 'sānshí' },
+                { kor: '마흔', cn: '四十', py: 'sìshí' }
+            ]
+        },
+        unit3: {
+            name: '👨‍👩‍👧‍👦 Unit 3 · 家人',
+            words: [
+                { kor: '아빠', cn: '爸爸', py: 'bàba' },
+                { kor: '엄마', cn: '妈妈', py: 'māma' },
+                { kor: '형/오빠', cn: '哥哥', py: 'gēge' },
+                { kor: '누나/언니', cn: '姐姐', py: 'jiějie' },
+                { kor: '남동생', cn: '弟弟', py: 'dìdi' },
+                { kor: '여동생', cn: '妹妹', py: 'mèimei' },
+                { kor: '할아버지', cn: '爷爷', py: 'yéye' },
+                { kor: '할머니', cn: '奶奶', py: 'nǎinai' },
+                { kor: '외할아버지', cn: '外公', py: 'wàigōng' },
+                { kor: '외할머니', cn: '外婆', py: 'wàipó' },
+                { kor: '나/저', cn: '我', py: 'wǒ' },
+                { kor: '우리', cn: '我们', py: 'wǒmen' },
+                { kor: '가족', cn: '家人', py: 'jiārén' },
+                { kor: '~명/~구', cn: '口', py: 'kǒu' }
+            ]
+        },
+        unit4: {
+            name: '🌍 Unit 4 · 名字国籍',
+            words: [
+                { kor: '이름', cn: '名字', py: 'míngzi' },
+                { kor: '무엇', cn: '什么', py: 'shénme' },
+                { kor: '~라고 부르다', cn: '叫', py: 'jiào' },
+                { kor: '~는/은?', cn: '呢', py: 'ne' },
+                { kor: '~이다', cn: '是', py: 'shì' },
+                { kor: '~이 아니다', cn: '不是', py: 'bú shì' },
+                { kor: '어느', cn: '哪', py: 'nǎ' },
+                { kor: '나라', cn: '国', py: 'guó' },
+                { kor: '사람', cn: '人', py: 'rén' },
+                { kor: '한국', cn: '韩国', py: 'Hánguó' },
+                { kor: '중국', cn: '中国', py: 'Zhōngguó' },
+                { kor: '미국', cn: '美国', py: 'Měiguó' },
+                { kor: '일본', cn: '日本', py: 'Rìběn' },
+                { kor: '영국', cn: '英国', py: 'Yīngguó' },
+                { kor: '인도', cn: '印度', py: 'Yìndù' }
+            ]
+        },
+        unit5: {
+            name: '🎂 Unit 5 · 年龄身份',
+            words: [
+                { kor: '~살', cn: '岁', py: 'suì' },
+                { kor: '올해', cn: '今年', py: 'jīnnián' },
+                { kor: '몇 살이에요?', cn: '几岁？（正式）', py: 'jǐ suì?' },
+                { kor: '학생', cn: '学生', py: 'xuésheng' },
+                { kor: '선생님', cn: '老师', py: 'lǎoshī' },
+                { kor: '몇 학년이에요?', cn: '几年级？', py: 'jǐ niánjí?' },
+                { kor: '초등학교', cn: '小学', py: 'xiǎoxué' },
+                { kor: '중학교', cn: '初中', py: 'chūzhōng' },
+                { kor: '고등학교', cn: '高中', py: 'gāozhōng' },
+                { kor: '대학교', cn: '大学', py: 'dàxué' },
+                { kor: '1학년', cn: '一年级', py: 'yī niánjí' },
+                { kor: '2학년', cn: '二年级', py: 'èr niánjí' },
+                { kor: '3학년', cn: '三年级', py: 'sān niánjí' },
+                { kor: '엄마는 40살이에요', cn: '妈妈40岁', py: 'māma sìshí suì' },
+                { kor: '나는 18살이에요', cn: '我18岁', py: 'wǒ shíbā suì' },
+                { kor: '많다/크다', cn: '大（年龄大）', py: 'dà' },
+                { kor: '많다/많이', cn: '多', py: 'duō' },
+                { kor: '몇', cn: '几', py: 'jǐ' },
+                { kor: '~살', cn: '岁', py: 'suì' }
+            ]
+        },
+        unit6: {
+            name: '⚽ Unit 6 · 爱好',
+            words: [
+                { kor: '좋아하다', cn: '喜欢', py: 'xǐhuan' },
+                { kor: '하다/만들다', cn: '做', py: 'zuò' },
+                { kor: '보다', cn: '看', py: 'kàn' },
+                { kor: '책', cn: '书', py: 'shū' },
+                { kor: '영화', cn: '电影', py: 'diànyǐng' },
+                { kor: '노래 부르다', cn: '唱歌', py: 'chàng gē' },
+                { kor: '춤추다', cn: '跳舞', py: 'tiào wǔ' },
+                { kor: '장래', cn: '将来', py: 'jiānglái' },
+                { kor: '~하고 싶다', cn: '想', py: 'xiǎng' },
+                { kor: '~이 되다', cn: '当', py: 'dāng' },
+                { kor: '작가', cn: '作家', py: 'zuòjiā' },
+                { kor: '운동선수', cn: '运动员', py: 'yùndòng yuán' },
+                { kor: '요리사', cn: '厨师', py: 'chúshī' },
+                { kor: '의사', cn: '医生', py: 'yīshēng' },
+                { kor: '경찰', cn: '警察', py: 'jǐngchá' },
+                { kor: '탁구 치다', cn: '打乒乓球', py: 'dǎ pīngpāngqiú' },
+                { kor: '농구 치다', cn: '打篮球', py: 'dǎ lánqiú' },
+                { kor: '야구 치다', cn: '打棒球', py: 'dǎ bàngqiú' },
+                { kor: '축구 차다', cn: '踢足球', py: 'tī zúqiú' },
+                { kor: '배드민턴 치다', cn: '打羽毛球', py: 'dǎ yǔmáoqiú' }
+            ]
+        },
+        unit7: {
+            name: '🍜 Unit 7 · 食物',
+            words: [
+                { kor: '맛', cn: '味道', py: 'wèidao' },
+                { kor: '시다', cn: '酸', py: 'suān' },
+                { kor: '달다', cn: '甜', py: 'tián' },
+                { kor: '쓰다', cn: '苦', py: 'kǔ' },
+                { kor: '맵다', cn: '辣', py: 'là' },
+                { kor: '짜다', cn: '咸', py: 'xián' },
+                { kor: '매운 음식을 좋아해요', cn: '我爱吃辣的', py: 'wǒ ài chī là de' },
+                { kor: '단 음식을 좋아해요', cn: '我爱吃甜的', py: 'wǒ ài chī tián de' },
+                { kor: '짠 음식을 좋아해요', cn: '我爱吃咸的', py: 'wǒ ài chī xián de' },
+                { kor: '신 음식을 좋아해요', cn: '我爱吃酸的', py: 'wǒ ài chī suān de' },
+                { kor: '먹다', cn: '吃', py: 'chī' },
+                { kor: '밥', cn: '饭', py: 'fàn' },
+                { kor: '배고프다', cn: '饿', py: 'è' },
+                { kor: '배부르다', cn: '饱', py: 'bǎo' },
+                { kor: '메뉴', cn: '菜单', py: 'càidān' },
+                { kor: '주문하다', cn: '点', py: 'diǎn' },
+                { kor: '요리', cn: '菜', py: 'cài' }
+            ]
+        },
+        unit8: {
+            name: '🚇 Unit 8 · 交通方向',
+            words: [
+                { kor: '타다', cn: '坐', py: 'zuò' },
+                { kor: '비행기', cn: '飞机', py: 'fēijī' },
+                { kor: '지하철', cn: '地铁', py: 'dìtiě' },
+                { kor: '버스', cn: '公交车', py: 'gōngjiāochē' },
+                { kor: '택시', cn: '出租车', py: 'chūzūchē' },
+                { kor: '기차', cn: '火车', py: 'huǒchē' },
+                { kor: '자전거', cn: '自行车', py: 'zìxíngchē' },
+                { kor: '어디', cn: '哪儿/哪里', py: 'nǎr/nǎlǐ' },
+                { kor: '~에 있다', cn: '在', py: 'zài' },
+                { kor: '학교', cn: '学校', py: 'xuéxiào' },
+                { kor: '집', cn: '家', py: 'jiā' },
+                { kor: '~쪽으로', cn: '往', py: 'wǎng' },
+                { kor: '왼쪽', cn: '左', py: 'zuǒ' },
+                { kor: '오른쪽', cn: '右', py: 'yòu' },
+                { kor: '돌다', cn: '拐', py: 'guǎi' },
+                { kor: '곧장', cn: '一直', py: 'yìzhí' },
+                { kor: '앞', cn: '前', py: 'qián' },
+                { kor: '뒤', cn: '后', py: 'hòu' }
+            ]
+        },
+        unit9: {
+            name: '🛍️ Unit 9 · 购物',
+            words: [
+                { kor: '사다', cn: '买', py: 'mǎi' },
+                { kor: '얼마예요?', cn: '多少钱？', py: 'duōshao qián?' },
+                { kor: '위안/塊', cn: '块/元', py: 'kuài/yuán' },
+                { kor: '개', cn: '个（量词）', py: 'gè' },
+                { kor: '벌', cn: '件（衣服）', py: 'jiàn' },
+                { kor: '치파오', cn: '旗袍', py: 'qípáo' },
+                { kor: '빨간색', cn: '红色', py: 'hóngsè' },
+                { kor: '파란색', cn: '蓝色', py: 'lánsè' },
+                { kor: '하얀색', cn: '白色', py: 'báisè' },
+                { kor: '검은색', cn: '黑色', py: 'hēisè' },
+                { kor: '노란색', cn: '黄色', py: 'huángsè' },
+                { kor: '초록색', cn: '绿色', py: 'lǜsè' },
+                { kor: '예쁘다', cn: '漂亮', py: 'piàoliang' },
+                { kor: '비싸다', cn: '贵', py: 'guì' },
+                { kor: '싸다', cn: '便宜', py: 'piányi' },
+                { kor: '어떠세요?', cn: '怎么样？', py: 'zěnmeyàng?' },
+                { kor: '스캔하다', cn: '扫（二维码）', py: 'sǎo' },
+                { kor: '한 번', cn: '一下', py: 'yí xià' },
+                { kor: '옷', cn: '衣服', py: 'yīfu' },
+                { kor: '신발', cn: '鞋', py: 'xié' }
+            ]
+        }
+    };
+
+    const UNIT_KEYS = Object.keys(DATA);
+    const TOTAL_STEPS = 10;
+
+    // ==================== 状态 ====================
+    let gems = 100;
+    let levelState = {};
+    UNIT_KEYS.forEach((k, i) => {
+        levelState[k] = { unlocked: i === 0, completed: false, bestScore: 0 };
+    });
+
+    let curUnit = 'unit1';
+    let questions = [];
+    let qIdx = 0, mazePos = 0, levelScore = 0;
+    let answered = false, levelDone = false;
+
+    // ==================== DOM ====================
+    const $ = id => document.getElementById(id);
+    const homePage = $('pageHome'), gamePage = $('pageGame'), resultPage = $('pageResult');
+    const homeGems = $('homeGems'), unitList = $('unitList'), gameBadge = $('gameBadge');
+    const gameGems = $('gameGems'), mazeSteps = $('mazeSteps'), qKor = $('qKor');
+    const choicesBox = $('choicesBox'), fbLine = $('fbLine'), btnNext = $('btnNext');
+    const btnBack = $('btnBack'), resultGems = $('resultGems'), resultDetail = $('resultDetail');
+    const resultReward = $('resultReward'), btnRetry = $('btnRetry'), btnHome = $('btnHome');
+    const choiceBtns = document.querySelectorAll('.choice');
+    const csvFileInput = $('csvFile'), uploadArea = $('uploadArea');
+
+    // ==================== 工具 ====================
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function pick(arr, n) {
+        const s = shuffle([...arr]);
+        return s.slice(0, n);
+    }
+
+    // ==================== 首页 ====================
+    function renderHome() {
+        homeGems.textContent = gems;
+        unitList.innerHTML = '';
+        UNIT_KEYS.forEach((k, i) => {
+            const st = levelState[k];
+            const info = DATA[k];
+            const card = document.createElement('div');
+            card.className = 'unit-card';
+            if (!st.unlocked) card.classList.add('locked');
+            else if (st.completed) card.classList.add('completed');
+            else card.classList.add('unlocked');
+            let icon = st.unlocked ? (st.completed ? '✅' : '▶️') : '🔒';
+            let statusText = st.unlocked ? (st.completed ? `Best ${st.bestScore}` : 'Go!') : '🔒 Locked';
+            card.innerHTML = `
+                <div class="info"><h3>${info.name}</h3><p>${info.words.length} words · ${statusText}</p></div>
+                <div class="icon">${icon}</div>
+            `;
+            card.addEventListener('click', () => { if (st.unlocked) startLevel(k); });
+            unitList.appendChild(card);
+        });
+        for (let i = 1; i < UNIT_KEYS.length; i++) {
+            const prev = UNIT_KEYS[i-1], curr = UNIT_KEYS[i];
+            if (levelState[prev].completed && !levelState[curr].unlocked) {
+                levelState[curr].unlocked = true;
+            }
+        }
+    }
+
+    // ==================== 关卡 ====================
+    function startLevel(unitKey) {
+        curUnit = unitKey;
+        const bank = DATA[unitKey].words;
+        const count = Math.min(TOTAL_STEPS, bank.length);
+        questions = pick(bank, count);
+        qIdx = 0; mazePos = 0; levelScore = 0;
+        answered = false; levelDone = false;
+
+        gameBadge.textContent = DATA[unitKey].name;
+        gameGems.textContent = levelScore;
+
+        homePage.classList.remove('active');
+        resultPage.classList.remove('active');
+        gamePage.classList.add('active');
+
+        renderMaze();
+        loadQuestion();
+        startBGM();
+    }
+
+    function renderMaze() {
+        const total = questions.length;
+        let html = '';
+        for (let i = 0; i <= total; i++) {
+            let cls = 'maze-step';
+            if (i === total) { cls += ' flag'; html += `<div class="${cls}">🏁</div>`; continue; }
+            if (i < mazePos) cls += ' passed';
+            else if (i === mazePos) cls += ' current';
+            else if (i < qIdx && i >= mazePos) cls += ' failed';
+            html += `<div class="${cls}">${i+1}</div>`;
+        }
+        mazeSteps.innerHTML = html;
+    }
+
+    function loadQuestion() {
+        if (qIdx >= questions.length || mazePos >= questions.length) {
+            completeLevel();
+            return;
+        }
+        const q = questions[qIdx];
+        qKor.textContent = q.kor;
+        const pool = DATA[curUnit].words.filter(w => w.cn !== q.cn);
+        if (pool.length < 3) {
+            UNIT_KEYS.forEach(k => {
+                if (k !== curUnit) DATA[k].words.forEach(w => {
+                    if (!pool.find(x => x.cn === w.cn)) pool.push(w);
+                });
+            });
+        }
+        const wrongs = pick(pool, 3);
+        const options = shuffle([q, ...wrongs]);
+        choiceBtns.forEach((btn, i) => {
+            if (i < options.length) {
+                const w = options[i];
+                btn.textContent = w.cn + ' ' + w.py;
+                btn.dataset.cn = w.cn;
+                btn.dataset.correct = (w.cn === q.cn) ? '1' : '0';
+                btn.disabled = false;
+                btn.classList.remove('correct','wrong');
+                btn.style.display = '';
+            } else {
+                btn.style.display = 'none';
+            }
+        });
+        answered = false;
+        btnNext.classList.add('hidden');
+        fbLine.textContent = '👆';
+        renderMaze();
+    }
+
+    function handleChoice(e) {
+        if (answered || levelDone) return;
+        const btn = e.currentTarget;
+        const isCorrect = btn.dataset.correct === '1';
+        choiceBtns.forEach(b => b.disabled = true);
+        if (isCorrect) {
+            btn.classList.add('correct');
+            levelScore += 10; mazePos++;
+            fbLine.textContent = '✅ +10 💎';
+            playCorrect();
+        } else {
+            btn.classList.add('wrong');
+            choiceBtns.forEach(b => { if (b.dataset.correct === '1') b.classList.add('correct'); });
+            levelScore = Math.max(0, levelScore - 5);
+            mazePos = Math.max(0, mazePos - 1);
+            fbLine.textContent = '❌ -5 💎';
+            playWrong();
+        }
+        gameGems.textContent = levelScore;
+        answered = true;
+        renderMaze();
+        btnNext.classList.remove('hidden');
+    }
+
+    function nextQ() {
+        qIdx++;
+        if (qIdx >= questions.length || mazePos >= questions.length) {
+            completeLevel();
+        } else {
+            loadQuestion();
+        }
+    }
+
+    function completeLevel() {
+        levelDone = true;
+        const st = levelState[curUnit];
+        if (!st.completed || levelScore > st.bestScore) st.bestScore = levelScore;
+        st.completed = true;
+        const bonus = 20;
+        const totalEarn = levelScore + bonus;
+        gems += totalEarn;
+        gamePage.classList.remove('active');
+        resultPage.classList.add('active');
+        resultGems.textContent = totalEarn;
+        resultDetail.textContent = `${levelScore} score + ${bonus} bonus`;
+        let tip = '💪 Keep going!';
+        if (gems >= 300) tip = '🎉 300+ gems! Ask teacher for video call!';
+        else if (gems >= 200) tip = '🍭 200+ gems! You can get a snack!';
+        else if (gems >= 150) tip = '🎁 150+ gems! Skip homework!';
+        resultReward.textContent = `💎 Total: ${gems} gems · ${tip}`;
+        playSuccess();
+        stopBGM();
+        renderHome();
+    }
+
+    // ==================== CSV上传 ====================
+    uploadArea.addEventListener('click', () => csvFileInput.click());
+    csvFileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            const text = ev.target.result;
+            const lines = text.split('\n').filter(l => l.trim());
+            if (lines.length < 2) { alert('CSV file seems empty or has only header.'); return; }
+            const words = [];
+            for (let i = 1; i < lines.length; i++) {
+                const parts = lines[i].split(',').map(s => s.trim());
+                if (parts.length >= 2) {
+                    words.push({ kor: parts[0] || '', cn: parts[1] || '', py: parts[2] || '' });
+                }
+            }
+            if (words.length < 4) { alert('Need at least 4 words for a unit.'); return; }
+            const unitKey = 'custom_' + Date.now();
+            DATA[unitKey] = { name: '📂 Custom Unit', words: words };
+            UNIT_KEYS.push(unitKey);
+            levelState[unitKey] = { unlocked: true, completed: false, bestScore: 0 };
+            renderHome();
+            alert(`✅ Custom unit loaded with ${words.length} words!`);
+        };
+        reader.readAsText(file);
+        csvFileInput.value = '';
+    });
+
+    // ==================== 事件绑定 ====================
+    choiceBtns.forEach(btn => btn.addEventListener('click', handleChoice));
+    btnNext.addEventListener('click', nextQ);
+    btnBack.addEventListener('click', () => {
+        gamePage.classList.remove('active');
+        homePage.classList.add('active');
+        stopBGM();
+        renderHome();
+    });
+    btnRetry.addEventListener('click', () => startLevel(curUnit));
+    btnHome.addEventListener('click', () => {
+        resultPage.classList.remove('active');
+        homePage.classList.add('active');
+        renderHome();
+    });
+
+    // ==================== 启动 ====================
+    renderHome();
+</script>
+</body>
+</html>
